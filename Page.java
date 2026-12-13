@@ -156,7 +156,24 @@ public class Page {
   .flag { width: 26px; height: 19px; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 1px rgba(20,23,46,.18); vertical-align: middle; background: #e9e4d6; flex: none; }
   .sel { position: relative; }
   .sel .flagslot { position: absolute; left: 12px; top: 50%; margin-top: -9.5px; pointer-events: none; line-height: 0; }
-  .sel select { padding-left: 48px; }
+  .sel select { display: none; }
+  .dd { width: 100%; display: flex; align-items: center; gap: 10px; font: inherit; font-size: 16px; padding: 14px 12px; border: 1.6px solid var(--line); border-radius: 12px; background: #fffdf8; color: var(--ink); cursor: pointer; text-align: left; transition: .15s; }
+  .dd:hover, .sel.open .dd { border-color: var(--saffron); }
+  .dd:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(242,147,13,.16); border-color: var(--saffron); }
+  .dd b { font-weight: 600; flex: 1; }
+  .dd .car { color: var(--soft); font-size: 12px; }
+  .ddlist { position: absolute; right: 0; top: calc(100% + 6px); width: 270px; max-width: 86vw; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 28px 50px -22px rgba(20,23,46,.55); z-index: 50; padding: 8px; }
+  .ddlist[hidden] { display: none; }
+  .tools .ddlist { left: 0; right: auto; }
+  .ddsearch { width: 100%; padding: 10px 12px; font-size: 14.5px; border-radius: 10px; margin-bottom: 6px; }
+  .ddopts { max-height: 270px; overflow-y: auto; }
+  .ddopt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .ddopt:hover { background: var(--peach); }
+  .ddopt.on { background: #fff1d6; }
+  .ddopt b { font-weight: 600; font-size: 14.5px; min-width: 38px; }
+  .ddopt small { color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ddnone { padding: 12px; color: var(--soft); font-size: 14px; }
+  .stack:has(.sel.open) .float { opacity: 0; }
   .pairs button { display: inline-flex; align-items: center; gap: 6px; }
   .pairs button .flag { width: 20px; height: 14px; border-radius: 3px; }
   .result .fl { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; position: relative; z-index: 1; color: #b6bbdf; }
@@ -304,7 +321,40 @@ const fmt = (n, max = 2) => Number(n).toLocaleString('en-IN', { maximumFractionD
 const FLAG_OVERRIDE = { USD: 'us', EUR: 'eu', ANG: 'cw', XAF: 'cm', XOF: 'sn', XCD: 'ag', XPF: 'pf', XDR: 'un' };
 const flagCode = c => FLAG_OVERRIDE[c] || c.slice(0, 2).toLowerCase();
 const flag = c => `<img class="flag" src="https://flagcdn.com/w40/${flagCode(c)}.png" srcset="https://flagcdn.com/w80/${flagCode(c)}.png 2x" alt="${c} flag" loading="lazy" onerror="this.style.visibility='hidden'">`;
-function updateFlags() { document.querySelectorAll('.flagslot').forEach(el => { el.innerHTML = flag($(el.dataset.for).value); }); }
+function closeAllDD() { document.querySelectorAll('.ddlist').forEach(l => { l.hidden = true; l.parentNode.classList.remove('open'); }); }
+function buildDDs() {
+  document.querySelectorAll('.sel').forEach(w => {
+    const sel = w.querySelector('select');
+    const slot = w.querySelector('.flagslot'); if (slot) slot.remove();
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dd'; btn.setAttribute('aria-haspopup', 'listbox');
+    const list = document.createElement('div'); list.className = 'ddlist'; list.hidden = true;
+    list.innerHTML = '<input class="ddsearch" type="text" placeholder="Search currency" aria-label="Search currency"><div class="ddopts" role="listbox"></div>';
+    w.append(btn, list);
+    const opts = list.querySelector('.ddopts'), search = list.querySelector('.ddsearch');
+    const render = q => {
+      const t = q.trim().toLowerCase();
+      opts.innerHTML = currencies.filter(c => !t || c.code.toLowerCase().includes(t) || c.name.toLowerCase().includes(t))
+        .map(c => `<div class="ddopt${c.code === sel.value ? ' on' : ''}" role="option" data-code="${c.code}">${flag(c.code)}<b>${c.code}</b><small>${esc(c.name)}</small></div>`).join('') || '<div class="ddnone">No match</div>';
+    };
+    btn.addEventListener('click', () => {
+      const wasClosed = list.hidden; closeAllDD();
+      if (wasClosed) { search.value = ''; render(''); list.hidden = false; w.classList.add('open'); search.focus(); }
+    });
+    search.addEventListener('input', () => render(search.value));
+    opts.addEventListener('click', e => {
+      const o = e.target.closest('.ddopt'); if (!o) return;
+      sel.value = o.dataset.code; sel.dispatchEvent(new Event('input')); closeAllDD(); btn.focus();
+    });
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAllDD(); btn.focus(); } });
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.sel')) closeAllDD(); });
+}
+function updateFlags() {
+  document.querySelectorAll('.sel').forEach(w => {
+    const sel = w.querySelector('select'), btn = w.querySelector('.dd');
+    if (btn) btn.innerHTML = `${flag(sel.value)}<b>${sel.value}</b><span class="car">▾</span>`;
+  });
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function api(path) {
@@ -389,7 +439,7 @@ async function init() {
       const [f, t] = b.dataset.p.split(',');
       $('from').value = f; $('to').value = t; updateFlags(); convert();
     });
-    updateFlags(); convert(); compare(); ticker();
+    buildDDs(); updateFlags(); convert(); compare(); ticker();
   } catch (e) {
     $('statusText').textContent = 'Server not reachable';
     $('result').innerHTML = '<div class="error">Start the Java server and refresh this page.</div>';
