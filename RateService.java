@@ -25,8 +25,10 @@ public class RateService {
     static final Map<String, Double> backup = new HashMap<>();
 
     static String source = "backup";
-    static Instant updatedAt = Instant.now();
+    // EPOCH means "never tried yet", so the very first call always tries the live API
+    static Instant updatedAt = Instant.EPOCH;
     static final long REFRESH_SECONDS = 3600;
+    static final String RATES_URL = System.getProperty("rates.url", "https://open.er-api.com/v6/latest/USD");
 
     static {
         String[][] data = {
@@ -51,7 +53,7 @@ public class RateService {
         if (source.equals("backup") && Instant.now().isBefore(updatedAt.plusSeconds(60))) return;
         try {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://open.er-api.com/v6/latest/USD"))
+            HttpRequest req = HttpRequest.newBuilder(URI.create(RATES_URL))
                     .timeout(Duration.ofSeconds(5)).GET().build();
             HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() != 200) throw new IOException("Status " + res.statusCode());
