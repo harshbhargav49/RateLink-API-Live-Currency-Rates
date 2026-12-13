@@ -383,6 +383,19 @@ function fillSelect(sel, value) {
 let timer, timer2;
 function scheduleConvert() { clearTimeout(timer); timer = setTimeout(convert, 220); }
 
+let reloaded = false;
+async function reloadCurrencies() {
+  // the server may have got live rates after this page loaded: fetch the full list once
+  if (reloaded) return; reloaded = true;
+  try {
+    const keep = [$('from').value, $('to').value, $('cFrom').value];
+    currencies = await api('/currencies');
+    fillSelect($('from'), keep[0]); fillSelect($('to'), keep[1]); fillSelect($('cFrom'), keep[2]);
+    $('nCur').textContent = currencies.length;
+    updateFlags(); compare(); ticker();
+  } catch (e) { reloaded = false; }
+}
+
 async function convert() {
   const amount = $('amount').value, from = $('from').value, to = $('to').value;
   const box = $('result');
@@ -390,6 +403,7 @@ async function convert() {
   try {
     const d = await api(`/convert?amount=${encodeURIComponent(amount)}&from=${from}&to=${to}`);
     setStatus(d.source);
+    if (d.source === 'live' && currencies.length < 50) reloadCurrencies();
     $('outbox').value = fmt(d.result);
     const name = c => nameOf(c, (currencies.find(x => x.code === c) || {}).name);
     box.innerHTML = `<div class="fl">${flag(d.from)} <span>→</span> ${flag(d.to)}</div><small>${fmt(d.amount, 6)} ${esc(name(d.from))} =</small>
