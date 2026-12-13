@@ -338,7 +338,7 @@ public class Page {
 </section>
 
 <footer>
-  <div class="wrap"><b>Mudra</b> is a Java mini project. Rates come from <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="text-decoration:underline">Exchange Rate API</a> and are for information only.</div>
+  <div class="wrap"><b>Mudra</b> is a Java mini project. Rates are for information only.</div>
 </footer>
 
 <script>
