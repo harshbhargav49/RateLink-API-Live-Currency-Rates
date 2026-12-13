@@ -14,10 +14,17 @@ import java.util.*;
  * Run:  javac *.java
  *       java CurrencyConverter
  * Then open http://localhost:8080   (needs Java 15 or later, no external libraries)
+ * Other port:  java CurrencyConverter 9000
  */
 public class CurrencyConverter {
 
     static void handle(HttpExchange ex) throws IOException {
+        if (ex.getRequestMethod().equals("OPTIONS")) {      // browser pre-check for other websites
+            addCors(ex);
+            ex.sendResponseHeaders(204, -1);
+            ex.close();
+            return;
+        }
         if (ex.getRequestURI().getPath().equals("/") && ex.getRequestMethod().equals("GET")) {
             send(ex, 200, "text/html; charset=utf-8", Page.HTML);
             return;
@@ -76,6 +83,9 @@ public class CurrencyConverter {
         } catch (ApiException e) {
             status = e.status;
             body = "{\"error\":" + quote(e.getMessage()) + "}";
+        } catch (RateService.UnknownCurrencyException e) {
+            status = 404;
+            body = "{\"error\":" + quote(e.getMessage()) + "}";
         } catch (IllegalArgumentException e) {
             status = 400;
             body = "{\"error\":\"Badly formed request\"}";
@@ -85,8 +95,16 @@ public class CurrencyConverter {
 
     // ---------- Helpers ----------
 
+    /** CORS: lets JavaScript on any other website call this API. */
+    static void addCors(HttpExchange ex) {
+        ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, OPTIONS");
+        ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
+    }
+
     static void send(HttpExchange ex, int status, String type, String text) throws IOException {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        addCors(ex);
         ex.getResponseHeaders().set("Content-Type", type);
         ex.sendResponseHeaders(status, bytes.length);
         try (OutputStream out = ex.getResponseBody()) {
@@ -130,11 +148,12 @@ public class CurrencyConverter {
     }
 
     public static void main(String[] args) throws IOException {
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;   // java CurrencyConverter 9000
         RateService.refreshIfOld();
         System.out.println("Rates source: " + RateService.source);
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/", CurrencyConverter::handle);
         server.start();
-        System.out.println("Server running at http://localhost:8080");
+        System.out.println("Server running at http://localhost:" + port);
     }
 }

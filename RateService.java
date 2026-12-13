@@ -12,16 +12,29 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Keeps the exchange rates and does the conversion.
- * Live rates come from a public API. If it cannot be reached, backup rates are used.
+ * Currency conversion with live exchange rates. Works on its own: copy just this one file
+ * into any Java 11+ project, no libraries needed.
+ *
+ *   double usd = RateService.convert(1000, "INR", "USD");
+ *
+ * Live rates come from the free open.er-api.com service and are cached for one hour.
+ * If it cannot be reached, built-in backup rates are used (check getSource()).
  */
 public class RateService {
 
+    /** Thrown when a currency code is not known. */
+    public static class UnknownCurrencyException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        public UnknownCurrencyException(String code) { super("Unknown currency: " + code); }
+    }
+
     // Rates are stored against USD: 1 USD = rate units of that currency.
     // HashMap gives O(1) lookup for any currency code.
-    static final Map<String, Double> rates = new HashMap<>();
+    // The maps are never changed after they are built. A refresh builds new maps and swaps them in,
+    // so another thread never sees a half-filled list.
+    static volatile Map<String, Double> rates = new HashMap<>();
     // TreeMap keeps the currency codes sorted
-    static final Map<String, String> names = new TreeMap<>();
+    static volatile Map<String, String> names = new TreeMap<>();
     static final Map<String, Double> backup = new HashMap<>();
 
     static String source = "backup";
@@ -39,15 +52,17 @@ public class RateService {
             {"CNY", "Chinese Yuan", "7.2"}, {"SGD", "Singapore Dollar", "1.34"},
             {"SAR", "Saudi Riyal", "3.75"}
         };
+        Map<String, String> n = new TreeMap<>();
         for (String[] d : data) {
-            names.put(d[0], d[1]);
+            n.put(d[0], d[1]);
             backup.put(d[0], Double.parseDouble(d[2]));
         }
-        rates.putAll(backup);
+        names = n;
+        rates = new HashMap<>(backup);
     }
 
     /** Gets fresh live rates if the old ones are more than an hour old. */
-    static synchronized void refreshIfOld() {
+    public static synchronized void refreshIfOld() {
         if (source.equals("live") && Instant.now().isBefore(updatedAt.plusSeconds(REFRESH_SECONDS))) return;
         // after a failed try, wait 60 seconds before trying again
         if (source.equals("backup") && Instant.now().isBefore(updatedAt.plusSeconds(60))) return;
@@ -63,36 +78,51 @@ public class RateService {
             if (start < 0) throw new IOException("No rates in response");
             Matcher m = Pattern.compile("\"([A-Z]{3})\"\\s*:\\s*([0-9.eE+-]+)").matcher(json.substring(start));
             Map<String, Double> fresh = new HashMap<>();
-            while (m.find()) fresh.put(m.group(1), Double.parseDouble(m.group(2)));
+            while (m.find()) {
+                double value = Double.parseDouble(m.group(2));
+                if (value > 0) fresh.put(m.group(1), value);   // ignore zero or bad rates
+            }
             if (!fresh.containsKey("INR") || !fresh.containsKey("USD")) throw new IOException("Incomplete rates");
 
-            rates.clear();
-            rates.putAll(fresh);
-            for (String code : fresh.keySet()) names.putIfAbsent(code, code);
+            Map<String, String> freshNames = new TreeMap<>(names);
+            for (String code : fresh.keySet()) freshNames.putIfAbsent(code, code);
+            names = freshNames;
+            rates = fresh;
             source = "live";
         } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             // keep the last live rates if we had them, otherwise use the backup table
             if (!source.equals("live")) {
-                rates.clear();
-                rates.putAll(backup);
+                rates = new HashMap<>(backup);
                 source = "backup";
             }
         }
         updatedAt = Instant.now();
     }
 
-    /** Converts through USD: amount / rateFrom * rateTo. */
-    static double convert(double amount, String from, String to) {
+    /** Converts through USD: amount / rateFrom * rateTo. Codes are not case sensitive. */
+    public static double convert(double amount, String from, String to) {
+        refreshIfOld();
         return amount / rate(from) * rate(to);
     }
 
-    static double rate(String code) {
-        Double r = rates.get(code);
-        if (r == null) throw new ApiException(404, "Unknown currency: " + code);
+    /** 1 USD in the given currency. */
+    public static double rate(String code) {
+        Double r = rates.get(code.trim().toUpperCase());
+        if (r == null) throw new UnknownCurrencyException(code);
         return r;
     }
 
-    static double round(double v, int places) {
+    /** "live" or "backup": where the current rates came from. */
+    public static String getSource() { return source; }
+
+    /** Copy of all rates (1 USD = value), sorted by currency code. */
+    public static Map<String, Double> getRates() {
+        refreshIfOld();
+        return java.util.Collections.unmodifiableMap(new TreeMap<>(rates));
+    }
+
+    public static double round(double v, int places) {
         double p = Math.pow(10, places);
         return Math.round(v * p) / p;
     }

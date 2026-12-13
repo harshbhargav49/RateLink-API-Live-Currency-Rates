@@ -184,6 +184,20 @@ public class Page {
   .tile .top { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
   .ticker span { display: inline-flex; align-items: center; }
   .ticker span .flag { width: 22px; height: 16px; border-radius: 3px; margin-right: 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+  .copy { font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer; transition: .15s; white-space: nowrap; }
+  .copy:hover { border-color: var(--saffron); color: var(--saffron-d); }
+  .copy.ok { background: var(--green); border-color: var(--green); color: #fff; }
+  .copy.sm { padding: 6px 13px; font-size: 13px; border-radius: 999px; }
+  .apirow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .acts { display: flex; gap: 8px; align-items: center; }
+  .api .copy { background: transparent; color: #ffc470; border-color: rgba(255,196,112,.4); }
+  .api .copy:hover { background: #ffc470; color: var(--ink); }
+  .api .copy.ok { background: #2fcf6d; border-color: #2fcf6d; color: #0b0d20; }
+  .codehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .codehead .bar { margin-bottom: 0; }
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,.07); padding: 4px; border-radius: 10px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: 12.5px; font-weight: 600; color: #aeb3d9; background: transparent; border: 0; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+  .tabs button.on { background: #ffc470; color: var(--ink); }
   .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s ease; }
   .reveal.in { opacity: 1; transform: none; }
 
@@ -194,7 +208,7 @@ public class Page {
     .float { display: none; }
     .scrollbox { max-height: 460px; padding: 10px; }
     section { padding: 60px 0; }
-    .route { grid-template-columns: auto 1fr; } .route a { grid-column: 1 / -1; text-align: center; }
+    .route { grid-template-columns: auto 1fr; } .route .acts { grid-column: 1 / -1; justify-content: center; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -256,6 +270,7 @@ public class Page {
             <button data-p="AED,INR">AED → INR</button>
           </div>
           <div class="result" id="result"><small>Loading rates...</small></div>
+          <div class="apirow"><button type="button" class="copy" id="copyLink">🔗 Copy API link</button><button type="button" class="copy" id="copyCurl">Copy as cURL</button></div>
         </div>
       </div>
     </header>
@@ -288,17 +303,26 @@ public class Page {
 
 <section class="api" id="api">
   <div class="wrap">
-    <div class="head reveal"><div class="chip">Developers</div><h2>The API behind it all.</h2><p>Every feature on this page is a plain REST route. Press Try to open one in a new tab.</p></div>
+    <div class="head reveal"><div class="chip">Developers</div><h2>The API behind it all.</h2><p>Every feature on this page is a plain REST route. Press Try to open one, or Copy to use it in your own code.</p></div>
     <div class="cols">
       <div class="routes reveal">
-        <div class="route"><span class="m">GET</span><div><code>/convert?amount=1000&amp;from=INR&amp;to=USD</code><small>Convert an amount</small></div><a href="/convert?amount=1000&from=INR&to=USD" target="_blank">Try</a></div>
-        <div class="route"><span class="m">GET</span><div><code>/rates?base=INR</code><small>All rates for a base currency</small></div><a href="/rates?base=INR" target="_blank">Try</a></div>
-        <div class="route"><span class="m">GET</span><div><code>/compare?amount=1000&amp;from=INR</code><small>One amount in every currency, sorted</small></div><a href="/compare?amount=1000&from=INR" target="_blank">Try</a></div>
-        <div class="route"><span class="m">GET</span><div><code>/currencies</code><small>List of supported currencies</small></div><a href="/currencies" target="_blank">Try</a></div>
+        <div class="route"><span class="m">GET</span><div><code>/convert?amount=1000&amp;from=INR&amp;to=USD</code><small>Convert an amount</small></div><div class="acts"><a href="/convert?amount=1000&from=INR&to=USD" target="_blank">Try</a><button type="button" class="copy sm" data-path="/convert?amount=1000&amp;from=INR&amp;to=USD">Copy</button></div></div>
+        <div class="route"><span class="m">GET</span><div><code>/rates?base=INR</code><small>All rates for a base currency</small></div><div class="acts"><a href="/rates?base=INR" target="_blank">Try</a><button type="button" class="copy sm" data-path="/rates?base=INR">Copy</button></div></div>
+        <div class="route"><span class="m">GET</span><div><code>/compare?amount=1000&amp;from=INR</code><small>One amount in every currency, sorted</small></div><div class="acts"><a href="/compare?amount=1000&from=INR" target="_blank">Try</a><button type="button" class="copy sm" data-path="/compare?amount=1000&amp;from=INR">Copy</button></div></div>
+        <div class="route"><span class="m">GET</span><div><code>/currencies</code><small>List of supported currencies</small></div><div class="acts"><a href="/currencies" target="_blank">Try</a><button type="button" class="copy sm" data-path="/currencies">Copy</button></div></div>
       </div>
       <div class="reveal">
-        <div class="bar"><i></i><i></i><i></i></div>
-<pre><span class="c">// GET /convert?amount=1000&amp;from=INR&amp;to=USD</span>
+        <div class="codehead">
+          <div class="tabs" id="tabs">
+            <button type="button" class="on" data-tab="resp">Response</button>
+            <button type="button" data-tab="curl">cURL</button>
+            <button type="button" data-tab="js">JavaScript</button>
+            <button type="button" data-tab="py">Python</button>
+            <button type="button" data-tab="java">Java</button>
+          </div>
+          <button type="button" class="copy sm" id="copyCode">Copy</button>
+        </div>
+<pre id="codeview"><span class="c">// GET /convert?amount=1000&amp;from=INR&amp;to=USD</span>
 {
   <span class="k">"from"</span>: <span class="s">"INR"</span>,
   <span class="k">"to"</span>: <span class="s">"USD"</span>,
@@ -314,7 +338,7 @@ public class Page {
 </section>
 
 <footer>
-  <div class="wrap"><b>Mudra</b> is a Java mini project. Rates come from open.er-api.com and are for information only.</div>
+  <div class="wrap"><b>Mudra</b> is a Java mini project. Rates come from <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="text-decoration:underline">Exchange Rate API</a> and are for information only.</div>
 </footer>
 
 <script>
@@ -382,6 +406,56 @@ function fillSelect(sel, value) {
 
 let timer, timer2;
 function scheduleConvert() { clearTimeout(timer); timer = setTimeout(convert, 220); }
+
+const BASE = location.origin;
+const SNIPS = {
+  curl: () => `curl "${BASE}/convert?amount=1000&from=INR&to=USD"`,
+  js: () => `const res = await fetch("${BASE}/convert?amount=1000&from=INR&to=USD");
+const data = await res.json();
+console.log(data.result);`,
+  py: () => `import requests
+
+r = requests.get("${BASE}/convert",
+                 params={"amount": 1000, "from": "INR", "to": "USD"})
+print(r.json()["result"])`,
+  java: () => `var client = java.net.http.HttpClient.newHttpClient();
+var req = java.net.http.HttpRequest.newBuilder(
+        java.net.URI.create("${BASE}/convert?amount=1000&from=INR&to=USD")).build();
+System.out.println(client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString()).body());`
+};
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e2) { /* ignore */ }
+    ta.remove();
+  }
+  if (btn) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = 'Copied ✓'; btn.classList.add('ok');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove('ok'); }, 1600);
+  }
+}
+
+function setupCopy() {
+  const apiLink = () => `${BASE}/convert?amount=${encodeURIComponent($('amount').value || 0)}&from=${$('from').value}&to=${$('to').value}`;
+  $('copyLink').addEventListener('click', e => copyText(apiLink(), e.currentTarget));
+  $('copyCurl').addEventListener('click', e => copyText(`curl "${apiLink()}"`, e.currentTarget));
+  document.querySelectorAll('.copy[data-path]').forEach(b => b.addEventListener('click', () => copyText(BASE + b.dataset.path, b)));
+  const view = $('codeview'), respHtml = view.innerHTML;
+  let tab = 'resp';
+  $('tabs').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    tab = t.dataset.tab;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === t));
+    if (tab === 'resp') view.innerHTML = respHtml; else view.textContent = SNIPS[tab]();
+  });
+  $('copyCode').addEventListener('click', e => copyText(view.textContent, e.currentTarget));
+}
 
 let reloaded = false;
 async function reloadCurrencies() {
@@ -459,7 +533,7 @@ async function init() {
       const [f, t] = b.dataset.p.split(',');
       $('from').value = f; $('to').value = t; updateFlags(); convert();
     });
-    buildDDs(); updateFlags(); convert(); compare(); ticker();
+    setupCopy(); buildDDs(); updateFlags(); convert(); compare(); ticker();
   } catch (e) {
     $('statusText').textContent = 'Server not reachable';
     $('result').innerHTML = '<div class="error">Start the Java server and refresh this page.</div>';
