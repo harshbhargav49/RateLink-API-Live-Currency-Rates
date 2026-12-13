@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Mudra: Currency Converter with its own REST API and landing page, all in Java.
+ * RateLink API: Live Currency Rates with its own REST API and landing page, all in Java.
  *
  * Run:  javac *.java
  *       java CurrencyConverter

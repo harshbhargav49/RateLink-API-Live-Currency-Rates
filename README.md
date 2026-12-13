@@ -1,4 +1,4 @@
-# Mudra: Currency Converter
+# RateLink API: Live Currency Rates
 
 [![Java](https://img.shields.io/badge/Java-15%2B-orange)](#requirements)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -54,8 +54,8 @@ Check your version with `java -version`.
 ## Quick start
 
 ```bash
-git clone https://github.com/harshbhargav49/currency-converter-java.git
-cd currency-converter-java
+git clone https://github.com/harshbhargav49/RateLink-API-Live-Currency-Rates.git
+cd RateLink-API-Live-Currency-Rates
 javac *.java
 java CurrencyConverter
 ```

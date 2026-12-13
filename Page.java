@@ -6,7 +6,7 @@ public class Page {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mudra | Live Currency Converter</title>
+<title>RateLink API | Live Currency Rates</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -221,7 +221,7 @@ public class Page {
 <div class="stage">
   <div class="wrap">
     <nav>
-      <a class="brand" href="#top"><i>₹</i> Mudra</a>
+      <a class="brand" href="#top"><i>₹</i> RateLink API</a>
       <ul>
         <li><a href="#how">How it works</a></li>
         <li><a href="#compare">Compare</a></li>
@@ -338,7 +338,7 @@ public class Page {
 </section>
 
 <footer>
-  <div class="wrap"><b>Mudra</b> is a Java mini project. Rates are for information only.</div>
+  <div class="wrap"><b>RateLink API</b> is a Java mini project. Rates are for information only.</div>
 </footer>
 
 <script>
