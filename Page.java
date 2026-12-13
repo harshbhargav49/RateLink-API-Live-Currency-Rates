@@ -126,6 +126,9 @@ public class Page {
   .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
   .tools input { width: 170px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .scrollbox { max-height: 540px; overflow-y: auto; padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.55); scrollbar-width: thin; scrollbar-color: var(--saffron) transparent; }
+  .scrollbox::-webkit-scrollbar { width: 10px; }
+  .scrollbox::-webkit-scrollbar-thumb { background: var(--saffron); border-radius: 10px; border: 2px solid #fff9ee; }
   .tile { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 2px; transition: .2s; position: relative; overflow: hidden; }
   .tile:hover { border-color: var(--saffron); transform: translateY(-3px); }
   .tile:first-child { background: linear-gradient(150deg, #fff3da, #ffe2b8); border-color: #f5c77d; }
@@ -189,6 +192,7 @@ public class Page {
     .steps, .api .cols { grid-template-columns: 1fr; }
     nav ul { display: none; }
     .float { display: none; }
+    .scrollbox { max-height: 460px; padding: 10px; }
     section { padding: 60px 0; }
     .route { grid-template-columns: auto 1fr; } .route a { grid-column: 1 / -1; text-align: center; }
   }
@@ -278,7 +282,7 @@ public class Page {
       <input id="cAmount" type="number" min="0" step="any" value="1000" aria-label="Amount">
       <div class="sel" style="width:150px"><span class="flagslot" data-for="cFrom"></span><select id="cFrom" aria-label="Currency"></select></div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="scrollbox" id="scrollbox"><div class="grid" id="grid"></div></div>
   </div>
 </section>
 
@@ -333,8 +337,8 @@ function buildDDs() {
     const opts = list.querySelector('.ddopts'), search = list.querySelector('.ddsearch');
     const render = q => {
       const t = q.trim().toLowerCase();
-      opts.innerHTML = currencies.filter(c => !t || c.code.toLowerCase().includes(t) || c.name.toLowerCase().includes(t))
-        .map(c => `<div class="ddopt${c.code === sel.value ? ' on' : ''}" role="option" data-code="${c.code}">${flag(c.code)}<b>${c.code}</b><small>${esc(c.name)}</small></div>`).join('') || '<div class="ddnone">No match</div>';
+      opts.innerHTML = currencies.filter(c => !t || c.code.toLowerCase().includes(t) || nameOf(c.code, c.name).toLowerCase().includes(t))
+        .map(c => `<div class="ddopt${c.code === sel.value ? ' on' : ''}" role="option" data-code="${c.code}">${flag(c.code)}<b>${c.code}</b><small>${esc(nameOf(c.code, c.name))}</small></div>`).join('') || '<div class="ddnone">No match</div>';
     };
     btn.addEventListener('click', () => {
       const wasClosed = list.hidden; closeAllDD();
@@ -355,6 +359,8 @@ function updateFlags() {
     if (btn) btn.innerHTML = `${flag(sel.value)}<b>${sel.value}</b><span class="car">▾</span>`;
   });
 }
+const dn = (() => { try { return new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) { return null; } })();
+const nameOf = (code, given) => (given && given !== code) ? given : ((dn && dn.of(code)) || code);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function api(path) {
@@ -385,7 +391,7 @@ async function convert() {
     const d = await api(`/convert?amount=${encodeURIComponent(amount)}&from=${from}&to=${to}`);
     setStatus(d.source);
     $('outbox').value = fmt(d.result);
-    const name = c => (currencies.find(x => x.code === c) || {}).name || c;
+    const name = c => nameOf(c, (currencies.find(x => x.code === c) || {}).name);
     box.innerHTML = `<div class="fl">${flag(d.from)} <span>→</span> ${flag(d.to)}</div><small>${fmt(d.amount, 6)} ${esc(name(d.from))} =</small>
       <div class="big">${(symbols[d.to] || '').trim().length <= 2 ? (symbols[d.to] || '') : ''}${fmt(d.result)} ${d.to}</div>
       <small>1 ${d.from} = ${fmt(d.rate, 6)} ${d.to} &middot; updated ${new Date(d.updated).toLocaleString()}</small>`;
@@ -401,7 +407,7 @@ async function compare() {
   try {
     const d = await api(`/compare?amount=${encodeURIComponent(amount)}&from=${from}`);
     $('grid').innerHTML = d.results.map((r, i) => {
-      const nm = (currencies.find(x => x.code === r.code) || {}).name || '';
+      const nm = nameOf(r.code, (currencies.find(x => x.code === r.code) || {}).name);
       return `<div class="tile"><div class="top">${flag(r.code)}<span>${r.code}</span></div><strong>${symbols[r.code] || ''}${fmt(r.value)}</strong><small>${esc(nm)}${i === 0 ? ' · highest' : ''}</small></div>`;
     }).join('');
   } catch (e) { $('grid').innerHTML = `<div class="tile">${esc(e.message)}</div>`; }
